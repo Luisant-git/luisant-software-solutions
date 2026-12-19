@@ -4,7 +4,6 @@ import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { CareerService } from './career.service';
 import { CareerController } from './career.controller';
-import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 
 @Module({
@@ -31,6 +30,6 @@ import { EmailService } from '../email/email.service';
     }),
   ],
   controllers: [CareerController],
-  providers: [CareerService, PrismaService, EmailService],
+  providers: [CareerService, EmailService],
 })
 export class CareerModule {}

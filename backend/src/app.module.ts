@@ -13,10 +13,11 @@ import { AppointmentModule } from './appointment/appointment.module';
 import { CareerModule } from './career/career.module';
 import { CaptchaModule } from './captcha/captcha.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
-import { PrismaService } from './prisma/prisma.service';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
+    PrismaModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),
@@ -35,6 +36,6 @@ import { PrismaService } from './prisma/prisma.service';
     PortfolioModule,
   ],
   controllers: [AppController],
-  providers: [AppService, PrismaService],
+  providers: [AppService],
 })
 export class AppModule {}
