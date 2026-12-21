@@ -51,6 +51,7 @@ export default function Navbar() {
       dropdown: dynamicProducts
     },
     { name: "Portfolio", href: "/portfolio" },
+    { name: "Blog", href: "/blog" },
     { name: "Career", href: "/career" },
     { name: "Contact Us", href: "/contact-us" },
   ];

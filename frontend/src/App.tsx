@@ -22,6 +22,8 @@ import TermsAndConditions from "./pages/TermsAndConditions";
 import RefundPolicy from "./pages/RefundPolicy";
 import ScrollToTop from "./components/ScrollToTop";
 import Blog from "./pages/Blog";
+import Blogs from "./pages/Blogs";
+import BlogDetail from "./pages/BlogDetail";
 import OurServices from "./pages/OurServices";
 import WhatsAppButton from "./components/WhatsAppButton";
 import OurProducts from "./pages/OurProducts";
@@ -64,6 +66,9 @@ export default function App() {
             <Route path="/web-design-in-coimbatore" element={<Blog />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/portfolio/:slug" element={<PortfolioDetail />} />
+            <Route path="/blog" element={<Blogs />} />
+            <Route path="/blogs" element={<Blogs />} />
+            <Route path="/blog/:slug" element={<BlogDetail />} />
             <Route path="/product/:slug" element={<ProductPage />} />
             <Route path="/products/:slug" element={<ProductPage />} />
           </Routes>

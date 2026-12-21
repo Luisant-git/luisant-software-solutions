@@ -13,6 +13,7 @@ import { AppointmentModule } from './appointment/appointment.module';
 import { CareerModule } from './career/career.module';
 import { CaptchaModule } from './captcha/captcha.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
+import { BlogModule } from './blog/blog.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -34,6 +35,7 @@ import { PrismaModule } from './prisma/prisma.module';
     CareerModule,
     CaptchaModule,
     PortfolioModule,
+    BlogModule,
   ],
   controllers: [AppController],
   providers: [AppService],

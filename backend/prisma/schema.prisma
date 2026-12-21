@@ -19,6 +19,7 @@ model Admin {
   products   Product[]
   clients    Client[]
   portfolios Portfolio[]
+  blogs      Blog[]
 
   @@map("admins")
 }
@@ -104,4 +105,23 @@ model PortfolioCategory {
   updatedAt  DateTime   @updatedAt
 
   @@map("portfolio_categories")
+}
+
+model Blog {
+  id        String   @id @default(cuid())
+  title     String
+  slug      String   @unique
+  excerpt   String   @db.Text
+  content   String   @db.Text
+  author    String   @default("Luisant Software Solutions")
+  category  String   @default("Technology")
+  readTime  String   @default("5 min read")
+  image     String?  @db.Text
+  published Boolean  @default(false)
+  adminId   String
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("blogs")
 }

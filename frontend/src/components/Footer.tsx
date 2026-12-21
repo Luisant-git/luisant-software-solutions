@@ -69,6 +69,9 @@ export default function Footer() {
                 <a href="/refund-policy/" className="hover:text-primary transition-colors">Refund Policy</a>
               </li>
               <li>
+                <a href="/blog" className="hover:text-primary transition-colors">Blog</a>
+              </li>
+              <li>
                 <a href="/career" className="hover:text-primary transition-colors">Careers</a>
               </li>
               <li>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion } from "motion/react";
-import { Plus, Trash2, Save, LogOut, Package, Users, Image as ImageIcon, Briefcase, Download, Search, ChevronLeft, ChevronRight, Palette, Edit3, Bold, Italic, List, ListOrdered, Link2, AlignLeft, AlignCenter, AlignRight, AlignJustify, ArrowUp, ArrowDown, Monitor, Smartphone } from "lucide-react";
+import { Plus, Trash2, Save, LogOut, Package, Users, Image as ImageIcon, Briefcase, Download, Search, ChevronLeft, ChevronRight, Palette, Edit3, Bold, Italic, List, ListOrdered, Link2, AlignLeft, AlignCenter, AlignRight, AlignJustify, ArrowUp, ArrowDown, Monitor, Smartphone, FileText } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { authApi } from "../lib/authApi";
 import { productsApi, Product, sortProducts } from "../lib/productsApi";
@@ -10,11 +10,12 @@ import { careersApi, Career } from "../lib/careersApi";
 import { portfolioApi, Portfolio } from "../lib/portfolioApi";
 import PortfolioAdmin from "../components/PortfolioAdmin";
 import PortfolioCategoryAdmin from "../components/PortfolioCategoryAdmin";
+import BlogAdmin from "../components/BlogAdmin";
 
 export default function Admin() {
   const navigate = useNavigate();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState<"products" | "clients" | "careers" | "portfolio" | "categories">("products");
+  const [activeTab, setActiveTab] = useState<"products" | "clients" | "careers" | "portfolio" | "categories" | "blogs">("products");
   const [loading, setLoading] = useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -470,10 +471,17 @@ export default function Admin() {
               </button>
               <button 
                 onClick={() => { setActiveTab("categories"); setEditingProduct(null); setEditingClient(null); setEditingPortfolio(null); }}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm transition-all ${activeTab === "categories" ? "bg-primary text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm transition-all shrink-0 ${activeTab === "categories" ? "bg-primary text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
               >
                 <ImageIcon size={16} />
                 CATEGORIES
+              </button>
+              <button 
+                onClick={() => { setActiveTab("blogs"); setEditingProduct(null); setEditingClient(null); setEditingPortfolio(null); }}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm transition-all shrink-0 ${activeTab === "blogs" ? "bg-primary text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+              >
+                <FileText size={16} />
+                BLOGS
               </button>
             </div>
           </div>
@@ -588,6 +596,8 @@ export default function Admin() {
           <PortfolioAdmin />
         ) : activeTab === "categories" ? (
           <PortfolioCategoryAdmin />
+        ) : activeTab === "blogs" ? (
+          <BlogAdmin />
         ) : (
           <div className="grid lg:grid-cols-12 gap-6 lg:gap-10">
             <div className={`lg:col-span-4 space-y-4 ${
