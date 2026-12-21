@@ -78,6 +78,7 @@ model Portfolio {
   image       String   @db.Text
   images      String[] @default([])
   clientName  String?
+  platforms   String[] @default([])
   technologies String[] @default([])
   features    String[] @default([])
   link        String?

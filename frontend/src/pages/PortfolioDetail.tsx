@@ -95,6 +95,21 @@ export default function PortfolioDetail() {
     return { __html: cleanedHtml };
   };
 
+  const renderHighlightedText = (text: string) => {
+    const colonIdx = text.indexOf(":");
+    if (colonIdx > 0 && text[colonIdx + 1] !== "/") {
+      const heading = text.slice(0, colonIdx + 1);
+      const rest = text.slice(colonIdx + 1);
+      return (
+        <>
+          <strong className="font-bold text-secondary">{heading}</strong>
+          {rest}
+        </>
+      );
+    }
+    return text;
+  };
+
   if (loading) {
     return (
       <div className="pt-32 pb-20 min-h-screen text-center">
@@ -141,9 +156,20 @@ export default function PortfolioDetail() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              <span className="inline-block text-xs font-bold text-white bg-primary px-3 py-1 rounded-full uppercase tracking-widest mb-4">
-                {getCategoryName(portfolio.category)}
-              </span>
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                <span className="inline-block text-xs font-bold text-white bg-primary px-3 py-1 rounded-full uppercase tracking-widest">
+                  {getCategoryName(portfolio.category)}
+                </span>
+                {portfolio.statusLabel && (
+                  <span
+                    className={`inline-block text-xs font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-sm ${getStatusLabelStyle(
+                      portfolio.statusLabel
+                    )}`}
+                  >
+                    {portfolio.statusLabel}
+                  </span>
+                )}
+              </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4">
                 {portfolio.title}
               </h1>
@@ -191,11 +217,10 @@ export default function PortfolioDetail() {
                   <h2 className="text-2xl sm:text-3xl font-bold text-secondary mb-6">
                     Case Study
                   </h2>
-                  <div className="prose prose-lg max-w-none">
-                    <div className="text-slate-600 leading-relaxed whitespace-pre-wrap">
-                      {portfolio.caseStudy}
-                    </div>
-                  </div>
+                  <div
+                    className="prose prose-lg max-w-none text-slate-600"
+                    dangerouslySetInnerHTML={createMarkup(portfolio.caseStudy)}
+                  />
                 </motion.div>
               )}
 
@@ -224,7 +249,7 @@ export default function PortfolioDetail() {
                           <span className="text-sm font-bold">✓</span>
                         </div>
                         <span className="text-slate-600 text-lg leading-relaxed">
-                          {feature}
+                          {renderHighlightedText(feature)}
                         </span>
                       </motion.li>
                     ))}
@@ -260,7 +285,7 @@ export default function PortfolioDetail() {
                               {i + 1}
                             </div>
                             <p className="text-slate-700 text-base leading-relaxed font-medium pt-1">
-                              {result}
+                              {renderHighlightedText(result)}
                             </p>
                           </div>
                         </div>
@@ -306,25 +331,30 @@ export default function PortfolioDetail() {
 
             {/* Sidebar */}
             <div className="lg:col-span-1">
-              {((portfolio.technologies && portfolio.technologies.filter(t => t.trim() !== "").length > 0) || portfolio.link?.trim() || portfolio.statusLabel?.trim()) && (
+              {((portfolio.platforms && portfolio.platforms.filter(p => p.trim() !== "").length > 0) ||
+                (portfolio.technologies && portfolio.technologies.filter(t => t.trim() !== "").length > 0) ||
+                portfolio.link?.trim()) && (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   className="bg-slate-50 p-8 rounded-xl border border-slate-100 mb-8 sticky top-24"
                 >
-                  {portfolio.statusLabel?.trim() && (
-                    <div className={`${portfolio.technologies && portfolio.technologies.filter(t => t.trim() !== "").length > 0 ? "mb-8 pb-8 border-b border-slate-200" : ""}`}>
-                      <h3 className="text-lg font-bold text-secondary mb-3">
-                        Project Status
+                  {portfolio.platforms && portfolio.platforms.filter(p => p.trim() !== "").length > 0 && (
+                    <div className={`${portfolio.technologies?.some(t => t.trim() !== "") ? "mb-8 pb-8 border-b border-slate-200" : ""}`}>
+                      <h3 className="text-lg font-bold text-secondary mb-6">
+                        Platforms Used
                       </h3>
-                      <span
-                        className={`inline-block text-xs font-bold px-3.5 py-1.5 rounded-full uppercase tracking-widest shadow-sm ${getStatusLabelStyle(
-                          portfolio.statusLabel
-                        )}`}
-                      >
-                        {portfolio.statusLabel}
-                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {portfolio.platforms.filter(p => p.trim() !== "").map((platform, i) => (
+                          <span
+                            key={i}
+                            className="text-xs font-semibold text-teal-700 bg-teal-500/10 px-3 py-1.5 rounded-lg"
+                          >
+                            {platform}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
 

@@ -11,6 +11,7 @@ export interface Portfolio {
   image: string;
   images?: string[];
   clientName?: string;
+  platforms?: string[];
   technologies: string[];
   features: string[];
   link?: string;
@@ -38,9 +39,9 @@ export function getStatusLabelStyle(label?: string | null): string {
     case 'Under Development':
       return 'bg-indigo-600 text-white';
     case 'Active Development':
-      return 'bg-emerald-600 text-white';
+      return 'bg-cyan-600 text-white';
     case 'Live':
-      return 'bg-sky-600 text-white';
+      return 'bg-green-600 text-white';
     default:
       return 'bg-slate-700 text-white';
   }

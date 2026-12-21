@@ -33,7 +33,9 @@ export default function PortfolioAdmin() {
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [isLabelOpen, setIsLabelOpen] = useState(false);
   const descriptionRef = useRef<HTMLDivElement | null>(null);
+  const caseStudyRef = useRef<HTMLDivElement | null>(null);
   const selectionRef = useRef<Range | null>(null);
+  const caseStudySelectionRef = useRef<Range | null>(null);
 
   useEffect(() => {
     loadPortfolios();
@@ -45,8 +47,11 @@ export default function PortfolioAdmin() {
       const selection = window.getSelection();
       if (!selection || selection.rangeCount === 0) return;
       const range = selection.getRangeAt(0);
-      if (!descriptionRef.current?.contains(selection.anchorNode)) return;
-      selectionRef.current = range.cloneRange();
+      if (descriptionRef.current?.contains(selection.anchorNode)) {
+        selectionRef.current = range.cloneRange();
+      } else if (caseStudyRef.current?.contains(selection.anchorNode)) {
+        caseStudySelectionRef.current = range.cloneRange();
+      }
     };
 
     document.addEventListener("selectionchange", onSelectionChange);
@@ -65,6 +70,19 @@ export default function PortfolioAdmin() {
       descriptionRef.current.innerHTML = descriptionHtml;
     }
   }, [editingPortfolio?.id, editingPortfolio?.description]);
+
+  useEffect(() => {
+    if (!caseStudyRef.current) return;
+    if (!editingPortfolio) {
+      caseStudyRef.current.innerHTML = "";
+      return;
+    }
+
+    const caseStudyHtml = editingPortfolio.caseStudy || "<p><br></p>";
+    if (caseStudyRef.current.innerHTML !== caseStudyHtml) {
+      caseStudyRef.current.innerHTML = caseStudyHtml;
+    }
+  }, [editingPortfolio?.id, editingPortfolio?.caseStudy]);
 
   useEffect(() => {
     if (editingPortfolio?.category) {
@@ -113,6 +131,10 @@ export default function PortfolioAdmin() {
       setLoading(true);
 
       // Clean up optional fields and arrays
+      const cleanedPlatforms = (editingPortfolio.platforms || [])
+        .map(p => p.trim())
+        .filter(p => p !== "");
+
       const cleanedTechs = (editingPortfolio.technologies || [])
         .map(t => t.trim())
         .filter(t => t !== "");
@@ -144,6 +166,7 @@ export default function PortfolioAdmin() {
         image: editingPortfolio.image || "",
         images: cleanedImages,
         clientName: editingPortfolio.clientName?.trim() || null,
+        platforms: cleanedPlatforms,
         technologies: cleanedTechs,
         features: cleanedFeatures,
         link: editingPortfolio.link?.trim() || null,
@@ -254,35 +277,33 @@ export default function PortfolioAdmin() {
     }
   };
 
-  const saveEditorSelection = () => {
+  const saveEditorSelectionFor = (
+    editorRef: React.RefObject<HTMLDivElement | null>,
+    selRef: React.MutableRefObject<Range | null>
+  ) => {
     const selection = window.getSelection();
     if (!selection || selection.rangeCount === 0) return;
     const range = selection.getRangeAt(0);
     const anchorNode = selection.anchorNode;
     const focusNode = selection.focusNode;
     if (
-      !descriptionRef.current?.contains(anchorNode) &&
-      !descriptionRef.current?.contains(focusNode)
+      !editorRef.current?.contains(anchorNode) &&
+      !editorRef.current?.contains(focusNode)
     ) {
       return;
     }
-    selectionRef.current = range.cloneRange();
+    selRef.current = range.cloneRange();
   };
 
-  const restoreEditorSelection = () => {
-    const range = selectionRef.current;
-    const selection = window.getSelection();
-    if (!selection) return;
-    selection.removeAllRanges();
-    if (range) {
-      selection.addRange(range);
-    }
-  };
+  const execEditorCommandFor = (
+    editorRef: React.RefObject<HTMLDivElement | null>,
+    field: "description" | "caseStudy",
+    command: string,
+    value?: string
+  ) => {
+    if (!editorRef.current) return;
 
-  const execEditorCommand = (command: string, value?: string) => {
-    if (!descriptionRef.current) return;
-
-    descriptionRef.current.focus();
+    editorRef.current.focus();
 
     // ✅ ensure block exists
     document.execCommand("formatBlock", false, "p");
@@ -295,16 +316,205 @@ export default function PortfolioAdmin() {
       document.execCommand(command, false, value ?? null);
     }
 
-    const html = descriptionRef.current.innerHTML;
-    setEditingPortfolio({ ...editingPortfolio!, description: html });
+    const html = editorRef.current.innerHTML;
+    setEditingPortfolio((prev) => (prev ? { ...prev, [field]: html } : prev));
   };
 
-  const handleDescriptionInput = () => {
-    if (!descriptionRef.current || !editingPortfolio) return;
-    const html = descriptionRef.current.innerHTML;
-    setEditingPortfolio({ ...editingPortfolio, description: html });
-    saveEditorSelection();
+  const handleRichTextInput = (
+    editorRef: React.RefObject<HTMLDivElement | null>,
+    selRef: React.MutableRefObject<Range | null>,
+    field: "description" | "caseStudy"
+  ) => {
+    if (!editorRef.current || !editingPortfolio) return;
+    const html = editorRef.current.innerHTML;
+    setEditingPortfolio({ ...editingPortfolio, [field]: html });
+    saveEditorSelectionFor(editorRef, selRef);
   };
+
+  const renderRichTextToolbar = (
+    editorRef: React.RefObject<HTMLDivElement | null>,
+    selRef: React.MutableRefObject<Range | null>,
+    field: "description" | "caseStudy"
+  ) => (
+    <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-slate-100 p-2">
+      <select
+        onMouseDown={() => saveEditorSelectionFor(editorRef, selRef)}
+        onChange={(e) => execEditorCommandFor(editorRef, field, "fontSize", e.target.value)}
+        className="h-10 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+        defaultValue="3"
+      >
+        <option value="2">12</option>
+        <option value="3">14</option>
+        <option value="4">16</option>
+        <option value="5">18</option>
+        <option value="6">20</option>
+      </select>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "formatBlock", "<h1>")}
+        className="h-10 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all"
+      >
+        H1
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "formatBlock", "<h2>")}
+        className="h-10 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all"
+      >
+        H2
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "formatBlock", "<h3>")}
+        className="h-10 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all"
+      >
+        H3
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "formatBlock", "<p>")}
+        className="h-10 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all"
+      >
+        Normal
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "bold")}
+        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+        title="Bold"
+      >
+        <Bold size={16} />
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "italic")}
+        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+        title="Italic"
+      >
+        <Italic size={16} />
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "underline")}
+        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+        title="Underline"
+      >
+        <u className="text-lg">U</u>
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "justifyLeft")}
+        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+        title="Align left"
+      >
+        <AlignLeft size={16} />
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "justifyCenter")}
+        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+        title="Align center"
+      >
+        <AlignCenter size={16} />
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "justifyRight")}
+        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+        title="Align right"
+      >
+        <AlignRight size={16} />
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "justifyFull")}
+        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+        title="Justify"
+      >
+        <AlignJustify size={16} />
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "insertUnorderedList")}
+        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+        title="Bullet list"
+      >
+        <List size={16} />
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "insertOrderedList")}
+        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+        title="Numbered list"
+      >
+        <ListOrdered size={16} />
+      </button>
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          saveEditorSelectionFor(editorRef, selRef);
+        }}
+        onClick={() => execEditorCommandFor(editorRef, field, "createLink")}
+        className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+        title="Insert link"
+      >
+        <Link2 size={16} />
+      </button>
+    </div>
+  );
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -335,6 +545,7 @@ export default function PortfolioAdmin() {
               image: "",
               images: [],
               clientName: "",
+              platforms: [""],
               technologies: [""],
               features: [""],
               link: "",
@@ -695,219 +906,101 @@ export default function PortfolioAdmin() {
                   </label>
                   <p className="text-xs text-slate-500 mt-1">Use the toolbar to format the project description.</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-slate-100 p-2">
-                  <select
-                    onMouseDown={saveEditorSelection}
-                    onChange={(e) => execEditorCommand("fontSize", e.target.value)}
-                    className="h-10 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    defaultValue="3"
-                  >
-                    <option value="2">12</option>
-                    <option value="3">14</option>
-                    <option value="4">16</option>
-                    <option value="5">18</option>
-                    <option value="6">20</option>
-                  </select>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("formatBlock", "<h1>")}
-                    className="h-10 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all"
-                  >
-                    H1
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("formatBlock", "<h2>")}
-                    className="h-10 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all"
-                  >
-                    H2
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("formatBlock", "<h3>")}
-                    className="h-10 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all"
-                  >
-                    H3
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("formatBlock", "<p>")}
-                    className="h-10 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-all"
-                  >
-                    Normal
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("bold")}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
-                    title="Bold"
-                  >
-                    <Bold size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("italic")}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
-                    title="Italic"
-                  >
-                    <Italic size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("underline")}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
-                    title="Underline"
-                  >
-                    <u className="text-lg">U</u>
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("justifyLeft")}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
-                    title="Align left"
-                  >
-                    <AlignLeft size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("justifyCenter")}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
-                    title="Align center"
-                  >
-                    <AlignCenter size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("justifyRight")}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
-                    title="Align right"
-                  >
-                    <AlignRight size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("justifyFull")}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
-                    title="Justify"
-                  >
-                    <AlignJustify size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("insertUnorderedList")}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
-                    title="Bullet list"
-                  >
-                    <List size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("insertOrderedList")}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
-                    title="Numbered list"
-                  >
-                    <ListOrdered size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      saveEditorSelection();
-                    }}
-                    onClick={() => execEditorCommand("createLink")}
-                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
-                    title="Insert link"
-                  >
-                    <Link2 size={16} />
-                  </button>
-                </div>
+                {renderRichTextToolbar(descriptionRef, selectionRef, "description")}
               </div>
               <div className="rounded-3xl border border-slate-200 bg-slate-50 shadow-sm">
                 <div
                   ref={descriptionRef}
                   contentEditable
                   suppressContentEditableWarning
-                  onInput={handleDescriptionInput}
-                  onBlur={handleDescriptionInput}
-                  onFocus={saveEditorSelection}
-                  onMouseUp={saveEditorSelection}
-                  onKeyUp={saveEditorSelection}
-                  onPointerUp={saveEditorSelection}
+                  onInput={() => handleRichTextInput(descriptionRef, selectionRef, "description")}
+                  onBlur={() => handleRichTextInput(descriptionRef, selectionRef, "description")}
+                  onFocus={() => saveEditorSelectionFor(descriptionRef, selectionRef)}
+                  onMouseUp={() => saveEditorSelectionFor(descriptionRef, selectionRef)}
+                  onKeyUp={() => saveEditorSelectionFor(descriptionRef, selectionRef)}
+                  onPointerUp={() => saveEditorSelectionFor(descriptionRef, selectionRef)}
                   className="min-h-[200px] w-full px-4 py-4 text-sm rounded-3xl bg-transparent outline-none whitespace-pre-wrap"
                 />
               </div>
             </div>
 
             <div className="space-y-1 mb-6 text-secondary">
-              <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
-                Case Study (Optional)
-              </label>
-              <textarea
-                rows={3}
-                value={editingPortfolio.caseStudy || ""}
-                onChange={(e) =>
-                  setEditingPortfolio({ ...editingPortfolio, caseStudy: e.target.value })
-                }
-                className="w-full px-4 py-2 text-sm rounded-xl bg-slate-50 border border-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20"
-              />
+              <div className="flex flex-col gap-3">
+                <div>
+                  <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                    Case Study (Optional)
+                  </label>
+                  <p className="text-xs text-slate-500 mt-1">Use the toolbar to format the case study.</p>
+                </div>
+                {renderRichTextToolbar(caseStudyRef, caseStudySelectionRef, "caseStudy")}
+              </div>
+              <div className="rounded-3xl border border-slate-200 bg-slate-50 shadow-sm">
+                <div
+                  ref={caseStudyRef}
+                  contentEditable
+                  suppressContentEditableWarning
+                  onInput={() => handleRichTextInput(caseStudyRef, caseStudySelectionRef, "caseStudy")}
+                  onBlur={() => handleRichTextInput(caseStudyRef, caseStudySelectionRef, "caseStudy")}
+                  onFocus={() => saveEditorSelectionFor(caseStudyRef, caseStudySelectionRef)}
+                  onMouseUp={() => saveEditorSelectionFor(caseStudyRef, caseStudySelectionRef)}
+                  onKeyUp={() => saveEditorSelectionFor(caseStudyRef, caseStudySelectionRef)}
+                  onPointerUp={() => saveEditorSelectionFor(caseStudyRef, caseStudySelectionRef)}
+                  className="min-h-[160px] w-full px-4 py-4 text-sm rounded-3xl bg-transparent outline-none whitespace-pre-wrap"
+                />
+              </div>
             </div>
 
             <div className="space-y-2 mb-6">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
-                  Technologies
+                  Platforms Used
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingPortfolio({
+                      ...editingPortfolio,
+                      platforms: [...(editingPortfolio.platforms || []), ""],
+                    })
+                  }
+                  className="text-xs font-black text-primary uppercase tracking-widest hover:underline"
+                >
+                  + Add Platform
+                </button>
+              </div>
+              {editingPortfolio.platforms?.map((platform, idx) => (
+                <div key={idx} className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="e.g. Web, Android, iOS"
+                    value={platform}
+                    onChange={(e) => {
+                      const newPlatforms = [...(editingPortfolio.platforms || [])];
+                      newPlatforms[idx] = e.target.value;
+                      setEditingPortfolio({ ...editingPortfolio, platforms: newPlatforms });
+                    }}
+                    className="flex-grow px-4 py-2 text-sm rounded-xl bg-slate-50 border border-slate-100 focus:outline-none text-secondary"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingPortfolio({
+                        ...editingPortfolio,
+                        platforms: editingPortfolio.platforms?.filter((_, i) => i !== idx),
+                      })
+                    }
+                    className="text-slate-300 hover:text-red-500"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2 mb-6">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                  Technologies Used
                 </label>
                 <button
                   onClick={() =>
@@ -925,6 +1018,7 @@ export default function PortfolioAdmin() {
                 <div key={idx} className="flex gap-2">
                   <input
                     type="text"
+                    placeholder="e.g. React, TypeScript, NestJS, PostgreSQL"
                     value={tech}
                     onChange={(e) => {
                       const newTechs = [...(editingPortfolio.technologies || [])];
@@ -969,6 +1063,7 @@ export default function PortfolioAdmin() {
                 <div key={idx} className="flex gap-2">
                   <input
                     type="text"
+                    placeholder="e.g. Heading: Description"
                     value={feature}
                     onChange={(e) => {
                       const newFeatures = [...(editingPortfolio.features || [])];
@@ -1013,6 +1108,7 @@ export default function PortfolioAdmin() {
                 <div key={idx} className="flex gap-2">
                   <input
                     type="text"
+                    placeholder="e.g. Heading: Description"
                     value={result}
                     onChange={(e) => {
                       const newResults = [...(editingPortfolio.results || [])];

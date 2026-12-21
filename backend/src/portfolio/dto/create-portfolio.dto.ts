@@ -34,6 +34,10 @@ export class CreatePortfolioDto {
   clientName?: string;
 
   @IsArray()
+  @IsOptional()
+  platforms?: string[];
+
+  @IsArray()
   @IsNotEmpty()
   technologies: string[];
 
@@ -98,6 +102,10 @@ export class UpdatePortfolioDto {
   @IsString()
   @IsOptional()
   clientName?: string;
+
+  @IsArray()
+  @IsOptional()
+  platforms?: string[];
 
   @IsArray()
   @IsOptional()

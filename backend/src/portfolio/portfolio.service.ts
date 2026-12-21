@@ -98,6 +98,7 @@ export class PortfolioService {
         image: true,
         images: true,
         clientName: true,
+        platforms: true,
         technologies: true,
         features: true,
         link: true,
