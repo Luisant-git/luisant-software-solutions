@@ -6,7 +6,7 @@
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { Portfolio, getCategoryName } from "../lib/portfolioApi";
+import { Portfolio, getCategoryName, getStatusLabelStyle } from "../lib/portfolioApi";
 
 interface PortfolioCardProps {
   portfolio: Portfolio;
@@ -55,6 +55,15 @@ export default function PortfolioCard({ portfolio, index }: PortfolioCardProps) 
             className="w-full h-auto block group-hover:scale-110 transition-transform duration-500"
             referrerPolicy="no-referrer"
           />
+          {portfolio.statusLabel && (
+            <span
+              className={`absolute top-3 right-3 z-10 text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-md ${getStatusLabelStyle(
+                portfolio.statusLabel
+              )}`}
+            >
+              {portfolio.statusLabel}
+            </span>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
 

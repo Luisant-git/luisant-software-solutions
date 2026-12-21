@@ -6,7 +6,7 @@
 import { useParams, Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { portfolioApi, Portfolio, getCategoryName } from "../lib/portfolioApi";
+import { portfolioApi, Portfolio, getCategoryName, getStatusLabelStyle } from "../lib/portfolioApi";
 import { ArrowRight, ExternalLink } from "lucide-react";
 
 export default function PortfolioDetail() {
@@ -142,7 +142,7 @@ export default function PortfolioDetail() {
               animate={{ opacity: 1, y: 0 }}
             >
               <span className="inline-block text-xs font-bold text-white bg-primary px-3 py-1 rounded-full uppercase tracking-widest mb-4">
-              {getCategoryName(portfolio.category)}
+                {getCategoryName(portfolio.category)}
               </span>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4">
                 {portfolio.title}
@@ -306,13 +306,28 @@ export default function PortfolioDetail() {
 
             {/* Sidebar */}
             <div className="lg:col-span-1">
-              {((portfolio.technologies && portfolio.technologies.filter(t => t.trim() !== "").length > 0) || portfolio.link?.trim()) && (
+              {((portfolio.technologies && portfolio.technologies.filter(t => t.trim() !== "").length > 0) || portfolio.link?.trim() || portfolio.statusLabel?.trim()) && (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   className="bg-slate-50 p-8 rounded-xl border border-slate-100 mb-8 sticky top-24"
                 >
+                  {portfolio.statusLabel?.trim() && (
+                    <div className={`${portfolio.technologies && portfolio.technologies.filter(t => t.trim() !== "").length > 0 ? "mb-8 pb-8 border-b border-slate-200" : ""}`}>
+                      <h3 className="text-lg font-bold text-secondary mb-3">
+                        Project Status
+                      </h3>
+                      <span
+                        className={`inline-block text-xs font-bold px-3.5 py-1.5 rounded-full uppercase tracking-widest shadow-sm ${getStatusLabelStyle(
+                          portfolio.statusLabel
+                        )}`}
+                      >
+                        {portfolio.statusLabel}
+                      </span>
+                    </div>
+                  )}
+
                   {portfolio.technologies && portfolio.technologies.filter(t => t.trim() !== "").length > 0 && (
                     <>
                       <h3 className="text-lg font-bold text-secondary mb-6">

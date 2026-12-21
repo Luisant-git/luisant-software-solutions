@@ -24,9 +24,10 @@ export default function PortfolioPage() {
       setLoading(true);
       setError(null);
       const data = await portfolioApi.getPublic();
+      const activeData = data.filter((portfolio: Portfolio) => portfolio.isActive !== false);
       
       // Sanitize each portfolio's description
-      const sanitizedData = data.map(portfolio => ({
+      const sanitizedData = activeData.map((portfolio: Portfolio) => ({
         ...portfolio,
         description: sanitizeHtml(portfolio.description || "")
       }));

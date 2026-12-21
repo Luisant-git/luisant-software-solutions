@@ -56,6 +56,8 @@ export class PortfolioService {
       data: {
         ...rest,
         order: createPortfolioDto.order ?? 0,
+        statusLabel: createPortfolioDto.statusLabel?.trim() || null,
+        isActive: createPortfolioDto.isActive ?? true,
         categoryId,
         adminId,
       },
@@ -79,6 +81,7 @@ export class PortfolioService {
 
   async findAllPublic() {
     const portfolios = await this.prisma.portfolio.findMany({
+      where: { isActive: true },
       orderBy: [
         { order: 'asc' },
         { createdAt: 'desc' },
@@ -89,6 +92,8 @@ export class PortfolioService {
         slug: true,
         description: true,
         order: true,
+        statusLabel: true,
+        isActive: true,
         category: { select: { name: true } },
         image: true,
         images: true,
@@ -112,7 +117,7 @@ export class PortfolioService {
       include: { category: { select: { name: true } } },
     });
 
-    if (!portfolio) {
+    if (!portfolio || !portfolio.isActive) {
       throw new NotFoundException('Portfolio not found');
     }
 
@@ -121,7 +126,10 @@ export class PortfolioService {
 
   async findByCategory(category: string) {
     const portfolios = await this.prisma.portfolio.findMany({
-      where: { category: { name: category } },
+      where: {
+        isActive: true,
+        category: { name: category },
+      },
       orderBy: [
         { order: 'asc' },
         { createdAt: 'desc' },
@@ -153,6 +161,10 @@ export class PortfolioService {
       data.order = typeof updatePortfolioDto.order === 'number'
         ? updatePortfolioDto.order
         : parseInt(String(updatePortfolioDto.order), 10) || 0;
+    }
+
+    if (updatePortfolioDto.statusLabel !== undefined) {
+      data.statusLabel = updatePortfolioDto.statusLabel?.trim() || null;
     }
 
     // Handle category update

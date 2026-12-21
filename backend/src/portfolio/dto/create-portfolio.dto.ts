@@ -1,4 +1,4 @@
-import { IsString, IsArray, IsOptional, IsNotEmpty, IsInt } from 'class-validator';
+import { IsString, IsArray, IsOptional, IsNotEmpty, IsInt, IsBoolean } from 'class-validator';
 
 export class CreatePortfolioDto {
   @IsString()
@@ -56,6 +56,14 @@ export class CreatePortfolioDto {
   @IsInt()
   @IsOptional()
   order?: number;
+
+  @IsString()
+  @IsOptional()
+  statusLabel?: string | null;
+
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
 }
 
 export class UpdatePortfolioDto {
@@ -114,5 +122,13 @@ export class UpdatePortfolioDto {
   @IsInt()
   @IsOptional()
   order?: number;
+
+  @IsString()
+  @IsOptional()
+  statusLabel?: string | null;
+
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
 }
 

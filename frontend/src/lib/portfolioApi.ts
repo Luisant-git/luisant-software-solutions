@@ -17,9 +17,33 @@ export interface Portfolio {
   caseStudy?: string;
   results?: string[];
   order?: number;
+  statusLabel?: string | null;
+  isActive?: boolean;
   adminId: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export const PORTFOLIO_STATUS_LABELS = [
+  'Launching Soon',
+  'Under Development',
+  'Active Development',
+  'Live',
+] as const;
+
+export function getStatusLabelStyle(label?: string | null): string {
+  switch (label) {
+    case 'Launching Soon':
+      return 'bg-amber-500 text-white';
+    case 'Under Development':
+      return 'bg-indigo-600 text-white';
+    case 'Active Development':
+      return 'bg-emerald-600 text-white';
+    case 'Live':
+      return 'bg-sky-600 text-white';
+    default:
+      return 'bg-slate-700 text-white';
+  }
 }
 
 export const sortPortfolios = (items: Portfolio[]): Portfolio[] => {

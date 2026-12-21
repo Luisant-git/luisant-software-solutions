@@ -20,7 +20,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
-import { portfolioApi, Portfolio, getCategoryName, sortPortfolios } from "../lib/portfolioApi";
+import { portfolioApi, Portfolio, getCategoryName, sortPortfolios, PORTFOLIO_STATUS_LABELS, getStatusLabelStyle } from "../lib/portfolioApi";
 import { uploadApi } from "../lib/uploadApi";
 
 export default function PortfolioAdmin() {
@@ -31,6 +31,7 @@ export default function PortfolioAdmin() {
   const [categorySearch, setCategorySearch] = useState("");
   const [filteredCategories, setFilteredCategories] = useState<string[]>([]);
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
+  const [isLabelOpen, setIsLabelOpen] = useState(false);
   const descriptionRef = useRef<HTMLDivElement | null>(null);
   const selectionRef = useRef<Range | null>(null);
 
@@ -149,6 +150,8 @@ export default function PortfolioAdmin() {
         caseStudy: editingPortfolio.caseStudy?.trim() || null,
         results: cleanedResults,
         order: isNaN(parsedOrder) ? 0 : parsedOrder,
+        statusLabel: editingPortfolio.statusLabel?.trim() || null,
+        isActive: editingPortfolio.isActive ?? true,
       };
 
       if (editingPortfolio.id) {
@@ -193,6 +196,8 @@ export default function PortfolioAdmin() {
           caseStudy: portfolio.caseStudy || undefined,
           results: portfolio.results || [],
           order: newOrderCurrent,
+          statusLabel: portfolio.statusLabel || null,
+          isActive: portfolio.isActive ?? true,
         }),
         portfolioApi.update(targetPortfolio.id, {
           title: targetPortfolio.title,
@@ -208,11 +213,28 @@ export default function PortfolioAdmin() {
           caseStudy: targetPortfolio.caseStudy || undefined,
           results: targetPortfolio.results || [],
           order: newOrderTarget,
+          statusLabel: targetPortfolio.statusLabel || null,
+          isActive: targetPortfolio.isActive ?? true,
         }),
       ]);
       await loadPortfolios();
     } catch (err: any) {
       alert(err.message || "Failed to update portfolio order");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleActive = async (portfolio: Portfolio) => {
+    const nextActive = !(portfolio.isActive ?? true);
+    try {
+      setLoading(true);
+      await portfolioApi.update(portfolio.id, {
+        isActive: nextActive,
+      });
+      await loadPortfolios();
+    } catch (err: any) {
+      alert(err.message || "Failed to update portfolio status");
     } finally {
       setLoading(false);
     }
@@ -319,6 +341,8 @@ export default function PortfolioAdmin() {
               caseStudy: "",
               results: [""],
               order: (portfolios.length || 0) + 1,
+              statusLabel: "",
+              isActive: true,
               adminId: "",
               createdAt: "",
               updatedAt: "",
@@ -332,9 +356,19 @@ export default function PortfolioAdmin() {
         </button>
 
         <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 space-y-2 max-h-[600px] overflow-y-auto">
-          <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4">
-            Existing Portfolios
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">
+              Existing Portfolios
+            </h3>
+            <div className="flex items-center gap-2 text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                Active: {portfolios.filter(p => p.isActive !== false).length}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                Inactive: {portfolios.filter(p => p.isActive === false).length}
+              </span>
+            </div>
+          </div>
           {loading && <div className="text-center py-10 text-slate-400">Loading...</div>}
           {!loading && portfolios.length === 0 && (
             <div className="text-center py-10 text-slate-400 italic">No portfolios added yet.</div>
@@ -354,7 +388,22 @@ export default function PortfolioAdmin() {
                   </span>
                   <div className="min-w-0">
                     <div className="font-bold text-secondary truncate">{p.title}</div>
-                    <div className="text-xs text-slate-400 mt-0.5">{getCategoryName(p.category) || 'Uncategorized'}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                      <span className="text-xs text-slate-400">{getCategoryName(p.category) || 'Uncategorized'}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(p)}
+                        disabled={loading}
+                        title="Click to toggle Active / Inactive"
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider transition-colors ${
+                          p.isActive === false
+                            ? "bg-red-100 text-red-700 hover:bg-red-200"
+                            : "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
+                        }`}
+                      >
+                        {p.isActive === false ? "Inactive" : "Active"}
+                      </button>
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
@@ -543,6 +592,98 @@ export default function PortfolioAdmin() {
                 <p className="text-xs text-slate-400">
                   Sets order on the portfolio page.
                 </p>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4 mb-6 text-secondary">
+              <div className="space-y-1.5">
+                <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                  Project Label (Optional)
+                </label>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setIsLabelOpen((prev) => !prev)}
+                    onBlur={() => setTimeout(() => setIsLabelOpen(false), 150)}
+                    className="w-full flex items-center justify-between px-4 py-2 text-sm font-medium rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all text-secondary cursor-pointer min-h-[42px]"
+                  >
+                    {editingPortfolio.statusLabel ? (
+                      <span
+                        className={`text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider ${getStatusLabelStyle(
+                          editingPortfolio.statusLabel
+                        )}`}
+                      >
+                        {editingPortfolio.statusLabel}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">None</span>
+                    )}
+                    <ChevronDown size={16} className={`text-slate-400 transition-transform ${isLabelOpen ? "rotate-180" : ""}`} />
+                  </button>
+
+                  {isLabelOpen && (
+                    <div className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl py-1.5">
+                      <button
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setEditingPortfolio({ ...editingPortfolio, statusLabel: "" });
+                          setIsLabelOpen(false);
+                        }}
+                        className="w-full px-4 py-2.5 text-left text-sm text-slate-500 hover:bg-slate-50 flex items-center justify-between"
+                      >
+                        <span>None</span>
+                      </button>
+                      {PORTFOLIO_STATUS_LABELS.map((label) => (
+                        <button
+                          key={label}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setEditingPortfolio({ ...editingPortfolio, statusLabel: label });
+                            setIsLabelOpen(false);
+                          }}
+                          className="w-full px-4 py-2 text-left hover:bg-slate-50 flex items-center justify-between"
+                        >
+                          <span
+                            className={`text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider ${getStatusLabelStyle(
+                              label
+                            )}`}
+                          >
+                            {label}
+                          </span>
+                          {editingPortfolio.statusLabel === label && (
+                            <span className="text-xs font-bold text-primary">Selected</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                  Status
+                </label>
+                <div className="relative">
+                  <select
+                    value={editingPortfolio.isActive === false ? "inactive" : "active"}
+                    onChange={(e) =>
+                      setEditingPortfolio({
+                        ...editingPortfolio,
+                        isActive: e.target.value === "active",
+                      })
+                    }
+                    className="w-full appearance-none px-4 py-2.5 pr-10 text-sm font-medium rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all text-secondary cursor-pointer"
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                    <ChevronDown size={16} />
+                  </span>
+                </div>
               </div>
             </div>
 

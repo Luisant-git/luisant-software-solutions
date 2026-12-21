@@ -84,6 +84,8 @@ model Portfolio {
   caseStudy   String?  @db.Text
   results     String[] @default([])
   order       Int      @default(0)
+  statusLabel String?
+  isActive    Boolean  @default(true)
   adminId     String
   admin       Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
