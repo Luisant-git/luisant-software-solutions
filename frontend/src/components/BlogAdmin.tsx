@@ -22,6 +22,7 @@ import { uploadApi } from '../lib/uploadApi';
 
 export default function BlogAdmin() {
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
+  const [categories, setCategories] = useState<string[]>([...BLOG_CATEGORIES]);
   const [editingBlog, setEditingBlog] = useState<Partial<BlogPost> | null>(null);
   const [loading, setLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -31,6 +32,7 @@ export default function BlogAdmin() {
 
   useEffect(() => {
     loadBlogs();
+    loadCategories();
   }, []);
 
   useEffect(() => {
@@ -69,6 +71,19 @@ export default function BlogAdmin() {
       console.error('Failed to load blogs:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadCategories = async () => {
+    try {
+      const data = await blogApi.getCategories();
+      if (data.length > 0) {
+        setCategories(data.map((c) => c.name));
+      } else {
+        setCategories([...BLOG_CATEGORIES]);
+      }
+    } catch (error) {
+      console.error('Failed to load blog categories:', error);
     }
   };
 
@@ -195,7 +210,7 @@ export default function BlogAdmin() {
               excerpt: '',
               content: '',
               author: 'Luisant Software Solutions',
-              category: BLOG_CATEGORIES[0],
+              category: categories[0] || BLOG_CATEGORIES[0],
               readTime: '5 min read',
               image: '',
               published: false,
@@ -536,11 +551,16 @@ export default function BlogAdmin() {
                   </label>
                   <div className="relative">
                     <select
-                      value={editingBlog.category || BLOG_CATEGORIES[0]}
+                      value={editingBlog.category || categories[0] || BLOG_CATEGORIES[0]}
                       onChange={(e) => setEditingBlog({ ...editingBlog, category: e.target.value })}
                       className="w-full appearance-none px-4 py-2 pr-10 text-sm rounded-xl bg-slate-50 border border-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer"
                     >
-                      {BLOG_CATEGORIES.map((cat) => (
+                      {Array.from(
+                        new Set([
+                          ...categories,
+                          ...(editingBlog.category ? [editingBlog.category] : []),
+                        ])
+                      ).map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
                         </option>

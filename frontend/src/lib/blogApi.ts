@@ -18,6 +18,13 @@ export interface BlogPost {
   updatedAt: string;
 }
 
+export interface BlogCategory {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const BLOG_CATEGORIES = [
   'Technology',
   'Web Design',
@@ -114,6 +121,75 @@ export const blogApi = {
 
     if (!response.ok) {
       throw new Error('Failed to delete blog');
+    }
+  },
+
+  async getCategories(): Promise<BlogCategory[]> {
+    const token = authApi.getToken();
+    const response = await fetch(`${API_URL}/blog/categories`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch blog categories');
+    }
+
+    return response.json();
+  },
+
+  async createCategory(category: { name: string }): Promise<BlogCategory> {
+    const token = authApi.getToken();
+    const response = await fetch(`${API_URL}/blog/categories`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(category),
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.message || 'Failed to create blog category');
+    }
+
+    return response.json();
+  },
+
+  async updateCategory(id: string, category: { name: string }): Promise<BlogCategory> {
+    const token = authApi.getToken();
+    const response = await fetch(`${API_URL}/blog/categories/${id}`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(category),
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.message || 'Failed to update blog category');
+    }
+
+    return response.json();
+  },
+
+  async deleteCategory(id: string): Promise<void> {
+    const token = authApi.getToken();
+    const response = await fetch(`${API_URL}/blog/categories/${id}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to delete blog category');
     }
   },
 };

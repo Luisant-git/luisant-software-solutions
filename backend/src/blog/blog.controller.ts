@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { BlogService } from './blog.service';
 import { CreateBlogDto, UpdateBlogDto } from './dto/create-blog.dto';
+import { CreateBlogCategoryDto, UpdateBlogCategoryDto } from './dto/create-blog-category.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Controller('blog')
@@ -32,6 +33,30 @@ export class BlogController {
   @Get('public/all')
   findAllPublic() {
     return this.blogService.findAllPublic();
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('categories')
+  findAllCategories() {
+    return this.blogService.findAllCategories();
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('categories')
+  createCategory(@Body() dto: CreateBlogCategoryDto) {
+    return this.blogService.createCategory(dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('categories/:id')
+  updateCategory(@Param('id') id: string, @Body() dto: UpdateBlogCategoryDto) {
+    return this.blogService.updateCategory(id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete('categories/:id')
+  removeCategory(@Param('id') id: string) {
+    return this.blogService.removeCategory(id);
   }
 
   @Get(':slug')

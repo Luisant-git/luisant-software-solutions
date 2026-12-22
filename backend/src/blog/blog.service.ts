@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBlogDto, UpdateBlogDto } from './dto/create-blog.dto';
+import { CreateBlogCategoryDto, UpdateBlogCategoryDto } from './dto/create-blog-category.dto';
 
 @Injectable()
 export class BlogService {
@@ -121,5 +122,70 @@ export class BlogService {
     }
 
     return this.prisma.blog.delete({ where: { id } });
+  }
+
+  async createCategory(dto: CreateBlogCategoryDto) {
+    return this.prisma.blogCategory.create({
+      data: { name: dto.name.trim() },
+    });
+  }
+
+  async findAllCategories() {
+    const existing = await this.prisma.blogCategory.findMany({
+      orderBy: { name: 'asc' },
+    });
+
+    if (existing.length > 0) {
+      return existing;
+    }
+
+    const defaultCategories = [
+      'Technology',
+      'Web Design',
+      'Software Development',
+      'Digital Marketing',
+      'Business',
+      'Product Updates',
+    ];
+
+    await this.prisma.blogCategory.createMany({
+      data: defaultCategories.map((name) => ({ name })),
+      skipDuplicates: true,
+    });
+
+    return this.prisma.blogCategory.findMany({
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  async updateCategory(id: string, dto: UpdateBlogCategoryDto) {
+    const existing = await this.prisma.blogCategory.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Blog category not found');
+    }
+
+    const nextName = dto.name.trim();
+    const updated = await this.prisma.blogCategory.update({
+      where: { id },
+      data: { name: nextName },
+    });
+
+    if (existing.name !== nextName) {
+      await this.prisma.blog.updateMany({
+        where: { category: existing.name },
+        data: { category: nextName },
+      });
+    }
+
+    return updated;
+  }
+
+  async removeCategory(id: string) {
+    const existing = await this.prisma.blogCategory.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Blog category not found');
+    }
+
+    return this.prisma.blogCategory.delete({ where: { id } });
   }
 }

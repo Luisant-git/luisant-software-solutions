@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion } from "motion/react";
-import { Plus, Trash2, Save, LogOut, Package, Users, Image as ImageIcon, Briefcase, Download, Search, ChevronLeft, ChevronRight, Palette, Edit3, Bold, Italic, List, ListOrdered, Link2, AlignLeft, AlignCenter, AlignRight, AlignJustify, ArrowUp, ArrowDown, Monitor, Smartphone, FileText } from "lucide-react";
+import { Plus, Trash2, Save, LogOut, Package, Users, Image as ImageIcon, Briefcase, Download, Search, ChevronLeft, ChevronRight, Palette, Edit3, Bold, Italic, List, ListOrdered, Link2, AlignLeft, AlignCenter, AlignRight, AlignJustify, ArrowUp, ArrowDown, Monitor, Smartphone, FileText, Tag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { authApi } from "../lib/authApi";
 import { productsApi, Product, sortProducts } from "../lib/productsApi";
@@ -11,11 +11,12 @@ import { portfolioApi, Portfolio } from "../lib/portfolioApi";
 import PortfolioAdmin from "../components/PortfolioAdmin";
 import PortfolioCategoryAdmin from "../components/PortfolioCategoryAdmin";
 import BlogAdmin from "../components/BlogAdmin";
+import BlogCategoryAdmin from "../components/BlogCategoryAdmin";
 
 export default function Admin() {
   const navigate = useNavigate();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState<"products" | "clients" | "careers" | "portfolio" | "categories" | "blogs">("products");
+  const [activeTab, setActiveTab] = useState<"products" | "clients" | "careers" | "portfolio" | "categories" | "blogs" | "blog-categories">("products");
   const [loading, setLoading] = useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -483,6 +484,13 @@ export default function Admin() {
                 <FileText size={16} />
                 BLOGS
               </button>
+              <button 
+                onClick={() => { setActiveTab("blog-categories"); setEditingProduct(null); setEditingClient(null); setEditingPortfolio(null); }}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm transition-all shrink-0 ${activeTab === "blog-categories" ? "bg-primary text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+              >
+                <Tag size={16} />
+                BLOG CATEGORIES
+              </button>
             </div>
           </div>
         </div>
@@ -598,6 +606,8 @@ export default function Admin() {
           <PortfolioCategoryAdmin />
         ) : activeTab === "blogs" ? (
           <BlogAdmin />
+        ) : activeTab === "blog-categories" ? (
+          <BlogCategoryAdmin />
         ) : (
           <div className="grid lg:grid-cols-12 gap-6 lg:gap-10">
             <div className={`lg:col-span-4 space-y-4 ${
