@@ -117,6 +117,8 @@ model Blog {
   category  String   @default("Technology")
   readTime  String   @default("5 min read")
   image     String?  @db.Text
+  keywords  String?
+  metaDescription String? @db.Text
   published Boolean  @default(false)
   adminId   String
   admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)

@@ -15,6 +15,7 @@ import {
   AlignJustify,
   List,
   ListOrdered,
+  Link2,
   FileText,
 } from 'lucide-react';
 import { blogApi, BlogPost, BLOG_CATEGORIES } from '../lib/blogApi';
@@ -100,7 +101,22 @@ export default function BlogAdmin() {
     if (!contentRef.current) return;
     contentRef.current.focus();
     document.execCommand('formatBlock', false, 'p');
-    document.execCommand(command, false, value ?? null);
+
+    if (command === 'createLink') {
+      if (selectionRef.current) {
+        const selection = window.getSelection();
+        if (selection) {
+          selection.removeAllRanges();
+          selection.addRange(selectionRef.current);
+        }
+      }
+      const url = window.prompt('Enter URL', 'https://');
+      if (!url) return;
+      document.execCommand('createLink', false, url);
+    } else {
+      document.execCommand(command, false, value ?? null);
+    }
+
     const html = contentRef.current.innerHTML;
     setEditingBlog((prev) => (prev ? { ...prev, content: html } : prev));
   };
@@ -143,12 +159,15 @@ export default function BlogAdmin() {
       setLoading(true);
       const payload = {
         title: editingBlog.title.trim(),
+        slug: editingBlog.slug?.trim() || undefined,
         excerpt: editingBlog.excerpt.trim(),
         content: latestContent,
         author: editingBlog.author?.trim() || 'Luisant Software Solutions',
         category: editingBlog.category || BLOG_CATEGORIES[0],
         readTime: editingBlog.readTime?.trim() || '5 min read',
         image: editingBlog.image?.trim() || null,
+        keywords: editingBlog.keywords?.trim() || null,
+        metaDescription: editingBlog.metaDescription?.trim() || null,
         published: Boolean(editingBlog.published),
       };
 
@@ -207,12 +226,15 @@ export default function BlogAdmin() {
             setEditingBlog({
               id: '',
               title: '',
+              slug: '',
               excerpt: '',
               content: '',
               author: 'Luisant Software Solutions',
               category: categories[0] || BLOG_CATEGORIES[0],
               readTime: '5 min read',
               image: '',
+              keywords: '',
+              metaDescription: '',
               published: false,
             })
           }
@@ -321,17 +343,50 @@ export default function BlogAdmin() {
             </div>
 
             <div className="space-y-5 text-secondary">
-              <div className="space-y-1">
-                <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
-                  Title
-                </label>
-                <input
-                  type="text"
-                  placeholder="Enter blog title"
-                  value={editingBlog.title || ''}
-                  onChange={(e) => setEditingBlog({ ...editingBlog, title: e.target.value })}
-                  className="w-full px-4 py-2 text-sm rounded-xl bg-slate-50 border border-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                    Title
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Enter blog title"
+                    value={editingBlog.title || ''}
+                    onChange={(e) => {
+                      const nextTitle = e.target.value;
+                      setEditingBlog({
+                        ...editingBlog,
+                        title: nextTitle,
+                        slug:
+                          editingBlog.id || editingBlog.slug
+                            ? editingBlog.slug
+                            : nextTitle
+                                .toLowerCase()
+                                .trim()
+                                .replace(/[^a-z0-9]+/g, '-')
+                                .replace(/(^-|-$)/g, ''),
+                      });
+                    }}
+                    className="w-full px-4 py-2 text-sm rounded-xl bg-slate-50 border border-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                    URL Slug
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. my-blog-post"
+                    value={editingBlog.slug || ''}
+                    onChange={(e) =>
+                      setEditingBlog({
+                        ...editingBlog,
+                        slug: e.target.value.toLowerCase().replace(/\s+/g, '-'),
+                      })
+                    }
+                    className="w-full px-4 py-2 text-sm rounded-xl bg-slate-50 border border-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -340,7 +395,7 @@ export default function BlogAdmin() {
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="Short summary shown on the blog card"
+                  placeholder="Brief summary shown on the blog card"
                   value={editingBlog.excerpt || ''}
                   onChange={(e) => setEditingBlog({ ...editingBlog, excerpt: e.target.value })}
                   className="w-full px-4 py-2 text-sm rounded-xl bg-slate-50 border border-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -516,6 +571,18 @@ export default function BlogAdmin() {
                   >
                     <ListOrdered size={16} />
                   </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      saveSelection();
+                    }}
+                    onClick={() => execCommand('createLink')}
+                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-slate-600 hover:bg-slate-200 transition-all"
+                    title="Insert hyperlink"
+                  >
+                    <Link2 size={16} />
+                  </button>
                 </div>
                 <div className="rounded-3xl border border-slate-200 bg-slate-50 shadow-sm">
                   <div
@@ -582,6 +649,35 @@ export default function BlogAdmin() {
                     placeholder="e.g. 5 min read"
                     value={editingBlog.readTime || ''}
                     onChange={(e) => setEditingBlog({ ...editingBlog, readTime: e.target.value })}
+                    className="w-full px-4 py-2 text-sm rounded-xl bg-slate-50 border border-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                    SEO Keywords
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. keyword1, keyword2, keyword3"
+                    value={editingBlog.keywords || ''}
+                    onChange={(e) => setEditingBlog({ ...editingBlog, keywords: e.target.value })}
+                    className="w-full px-4 py-2 text-sm rounded-xl bg-slate-50 border border-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                    Meta Description
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Short summary for search engines"
+                    value={editingBlog.metaDescription || ''}
+                    onChange={(e) =>
+                      setEditingBlog({ ...editingBlog, metaDescription: e.target.value })
+                    }
                     className="w-full px-4 py-2 text-sm rounded-xl bg-slate-50 border border-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>

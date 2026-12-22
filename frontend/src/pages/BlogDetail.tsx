@@ -27,6 +27,36 @@ export default function BlogDetail() {
     loadBlog();
   }, [slug]);
 
+  useEffect(() => {
+    if (!blog) return;
+
+    const previousTitle = document.title;
+    document.title = `${blog.title} | Luisant Software Solutions`;
+
+    const setMetaTag = (name: string, content: string) => {
+      let meta = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement | null;
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = name;
+        document.head.appendChild(meta);
+      }
+      meta.content = content;
+    };
+
+    const descriptionText = (blog.metaDescription || blog.excerpt || '').trim();
+    if (descriptionText) {
+      setMetaTag('description', descriptionText);
+    }
+
+    if (blog.keywords?.trim()) {
+      setMetaTag('keywords', blog.keywords.trim());
+    }
+
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [blog]);
+
   if (loading) {
     return (
       <div className="pt-32 pb-20 min-h-screen text-center">
@@ -86,7 +116,7 @@ export default function BlogDetail() {
             <div className="mb-10 rounded-2xl overflow-hidden shadow-xl bg-slate-100">
               <img
                 src={blog.image}
-                alt={blog.title}
+                alt={blog.slug || blog.title}
                 className="w-full max-h-[500px] object-cover"
                 referrerPolicy="no-referrer"
               />

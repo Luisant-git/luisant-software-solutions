@@ -12,6 +12,8 @@ export interface BlogPost {
   category: string;
   readTime: string;
   image?: string | null;
+  keywords?: string | null;
+  metaDescription?: string | null;
   published: boolean;
   adminId?: string;
   createdAt: string;

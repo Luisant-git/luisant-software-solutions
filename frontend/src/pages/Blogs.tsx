@@ -120,7 +120,7 @@ export default function Blogs() {
                       {blog.image ? (
                         <img
                           src={blog.image}
-                          alt={blog.title}
+                          alt={blog.slug || blog.title}
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                           referrerPolicy="no-referrer"
                         />

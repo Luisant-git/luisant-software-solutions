@@ -33,6 +33,14 @@ export class CreateBlogDto {
   @IsOptional()
   image?: string | null;
 
+  @IsString()
+  @IsOptional()
+  keywords?: string | null;
+
+  @IsString()
+  @IsOptional()
+  metaDescription?: string | null;
+
   @IsBoolean()
   @IsOptional()
   published?: boolean;
@@ -70,6 +78,14 @@ export class UpdateBlogDto {
   @IsString()
   @IsOptional()
   image?: string | null;
+
+  @IsString()
+  @IsOptional()
+  keywords?: string | null;
+
+  @IsString()
+  @IsOptional()
+  metaDescription?: string | null;
 
   @IsBoolean()
   @IsOptional()
