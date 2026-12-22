@@ -6,7 +6,7 @@
 import { motion } from "motion/react";
 
 export default function WhatsAppButton() {
-  const whatsappLink = "https://wa.me/message/LPC5UPPQG7TWM1";
+  const whatsappLink = "https://wa.me/919080356538?text=Hi";
 
   return (
     <motion.a
